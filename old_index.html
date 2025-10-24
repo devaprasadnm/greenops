@@ -1,0 +1,2111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CIO Sustainability Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+  /* Primitive Color Tokens */
+  --color-white: rgba(255, 255, 255, 1);
+  --color-black: rgba(0, 0, 0, 1);
+  --color-cream-50: rgba(252, 252, 249, 1);
+  --color-cream-100: rgba(255, 255, 253, 1);
+  --color-gray-200: rgba(245, 245, 245, 1);
+  --color-gray-300: rgba(167, 169, 169, 1);
+  --color-gray-400: rgba(119, 124, 124, 1);
+  --color-slate-500: rgba(98, 108, 113, 1);
+  --color-brown-600: rgba(94, 82, 64, 1);
+  --color-charcoal-700: rgba(31, 33, 33, 1);
+  --color-charcoal-800: rgba(38, 40, 40, 1);
+  --color-slate-900: rgba(19, 52, 59, 1);
+  --color-teal-300: rgba(50, 184, 198, 1);
+  --color-teal-400: rgba(45, 166, 178, 1);
+  --color-teal-500: rgba(33, 128, 141, 1);
+  --color-teal-600: rgba(29, 116, 128, 1);
+  --color-teal-700: rgba(26, 104, 115, 1);
+  --color-teal-800: rgba(41, 150, 161, 1);
+  --color-red-400: rgba(255, 84, 89, 1);
+  --color-red-500: rgba(192, 21, 47, 1);
+  --color-orange-400: rgba(230, 129, 97, 1);
+  --color-orange-500: rgba(168, 75, 47, 1);
+
+  /* RGB versions for opacity control */
+  --color-brown-600-rgb: 94, 82, 64;
+  --color-teal-500-rgb: 33, 128, 141;
+  --color-slate-900-rgb: 19, 52, 59;
+  --color-slate-500-rgb: 98, 108, 113;
+  --color-red-500-rgb: 192, 21, 47;
+  --color-red-400-rgb: 255, 84, 89;
+  --color-orange-500-rgb: 168, 75, 47;
+  --color-orange-400-rgb: 230, 129, 97;
+
+  /* Background color tokens (Light Mode) */
+  --color-bg-1: rgba(59, 130, 246, 0.08);
+  --color-bg-2: rgba(245, 158, 11, 0.08);
+  --color-bg-3: rgba(34, 197, 94, 0.08);
+  --color-bg-4: rgba(239, 68, 68, 0.08);
+  --color-bg-5: rgba(147, 51, 234, 0.08);
+  --color-bg-6: rgba(249, 115, 22, 0.08);
+  --color-bg-7: rgba(236, 72, 153, 0.08);
+  --color-bg-8: rgba(6, 182, 212, 0.08);
+
+  /* Semantic Color Tokens (Light Mode) */
+  --color-background: var(--color-cream-50);
+  --color-surface: var(--color-cream-100);
+  --color-text: var(--color-slate-900);
+  --color-text-secondary: var(--color-slate-500);
+  --color-primary: var(--color-teal-500);
+  --color-primary-hover: var(--color-teal-600);
+  --color-primary-active: var(--color-teal-700);
+  --color-secondary: rgba(var(--color-brown-600-rgb), 0.12);
+  --color-secondary-hover: rgba(var(--color-brown-600-rgb), 0.2);
+  --color-secondary-active: rgba(var(--color-brown-600-rgb), 0.25);
+  --color-border: rgba(var(--color-brown-600-rgb), 0.2);
+  --color-btn-primary-text: var(--color-cream-50);
+  --color-card-border: rgba(var(--color-brown-600-rgb), 0.12);
+  --color-card-border-inner: rgba(var(--color-brown-600-rgb), 0.12);
+  --color-error: var(--color-red-500);
+  --color-success: var(--color-teal-500);
+  --color-warning: var(--color-orange-500);
+  --color-info: var(--color-slate-500);
+  --color-focus-ring: rgba(var(--color-teal-500-rgb), 0.4);
+  --color-select-caret: rgba(var(--color-slate-900-rgb), 0.8);
+
+  /* Common style patterns */
+  --focus-ring: 0 0 0 3px var(--color-focus-ring);
+  --focus-outline: 2px solid var(--color-primary);
+  --status-bg-opacity: 0.15;
+  --status-border-opacity: 0.25;
+
+  /* RGB versions for opacity control */
+  --color-success-rgb: 33, 128, 141;
+  --color-error-rgb: 192, 21, 47;
+  --color-warning-rgb: 168, 75, 47;
+  --color-info-rgb: 98, 108, 113;
+
+  /* Typography */
+  --font-family-base: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-family-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-base: 14px;
+  --font-size-md: 14px;
+  --font-size-lg: 16px;
+  --font-size-xl: 18px;
+  --font-size-2xl: 20px;
+  --font-size-3xl: 24px;
+  --font-size-4xl: 30px;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 550;
+  --font-weight-bold: 600;
+  --line-height-tight: 1.2;
+  --line-height-normal: 1.5;
+  --letter-spacing-tight: -0.01em;
+
+  /* Spacing */
+  --space-0: 0;
+  --space-1: 1px;
+  --space-2: 2px;
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+
+  /* Border Radius */
+  --radius-sm: 6px;
+  --radius-base: 8px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+  --radius-full: 9999px;
+
+  /* Shadows */
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.04), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+  --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.04), 0 4px 6px -2px rgba(0, 0, 0, 0.02);
+  --shadow-inset-sm: inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 0 rgba(0, 0, 0, 0.03);
+
+  /* Animation */
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --ease-standard: cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Custom Dashboard Colors */
+  --color-success-dashboard: #28a745;
+  --color-warning-dashboard: #ffc107;
+  --color-danger-dashboard: #dc3545;
+}
+
+/* Base styles */
+html {
+  font-size: var(--font-size-base);
+  font-family: var(--font-family-base);
+  line-height: var(--line-height-normal);
+  color: var(--color-text);
+  background-color: var(--color-background);
+  -webkit-font-smoothing: antialiased;
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+}
+
+*, *::before, *::after {
+  box-sizing: inherit;
+}
+
+/* Dashboard Layout */
+.dashboard {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.dashboard-header {
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-border);
+  padding: var(--space-16) var(--space-24);
+  box-shadow: var(--shadow-sm);
+}
+
+.dashboard-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-16);
+}
+
+.dashboard-title h1 {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  margin: 0;
+}
+
+.last-updated {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+}
+
+.refresh-btn {
+  background: var(--color-primary);
+  color: var(--color-btn-primary-text);
+  border: none;
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-base);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.refresh-btn:hover {
+  background: var(--color-primary-hover);
+}
+
+/* Navigation Tabs */
+.dashboard-nav {
+  display: flex;
+  gap: var(--space-4);
+  margin-bottom: var(--space-16);
+}
+
+.nav-tab {
+  background: var(--color-secondary);
+  border: 1px solid var(--color-border);
+  padding: var(--space-8) var(--space-16);
+  border-radius: var(--radius-base);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-standard);
+  color: var(--color-text);
+}
+
+.nav-tab.active {
+  background: var(--color-primary);
+  color: var(--color-btn-primary-text);
+  border-color: var(--color-primary);
+}
+
+.nav-tab:hover:not(.active) {
+  background: var(--color-secondary-hover);
+}
+
+/* Filters */
+.dashboard-filters {
+  display: flex;
+  gap: var(--space-12);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.filter-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.filter-label {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+}
+
+.filter-select {
+  padding: var(--space-6) var(--space-12);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-base);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  min-width: 120px;
+}
+
+/* Dashboard Content */
+.dashboard-content {
+  flex: 1;
+  padding: var(--space-24);
+}
+
+.dashboard-view {
+  display: none;
+}
+
+.dashboard-view.active {
+  display: block;
+}
+
+/* KPI Cards */
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: var(--space-16);
+  margin-bottom: var(--space-32);
+}
+
+.kpi-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-16);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--duration-normal) var(--ease-standard);
+}
+
+.kpi-card:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.kpi-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-12);
+}
+
+.kpi-title {
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+.kpi-status {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.kpi-status.green { background: var(--color-success-dashboard); }
+.kpi-status.yellow { background: var(--color-warning-dashboard); }
+.kpi-status.red { background: var(--color-danger-dashboard); }
+
+.kpi-value {
+  font-size: var(--font-size-3xl);
+  font-weight: var(--font-weight-bold);
+  color: var(--color-text);
+  margin-bottom: var(--space-8);
+}
+
+.kpi-change {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.kpi-change.positive { color: var(--color-success-dashboard); }
+.kpi-change.negative { color: var(--color-danger-dashboard); }
+
+/* Charts Section */
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: var(--space-24);
+  margin-bottom: var(--space-32);
+}
+
+.chart-card {
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-20);
+  box-shadow: var(--shadow-sm);
+}
+
+.chart-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-16);
+}
+
+.chart-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  margin: 0;
+}
+
+.chart-container {
+  position: relative;
+  height: 300px;
+}
+
+/* AI Insights Panel */
+.ai-insights {
+  background: var(--color-bg-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-20);
+  margin-bottom: var(--space-32);
+}
+
+.ai-insights-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-16);
+}
+
+.ai-insights-title {
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  color: var(--color-text);
+  margin: 0;
+}
+
+.insight-item {
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-base);
+  padding: var(--space-12);
+  margin-bottom: var(--space-12);
+}
+
+.insight-item:last-child {
+  margin-bottom: 0;
+}
+
+.insight-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-8);
+  margin-bottom: var(--space-8);
+}
+
+.insight-severity {
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+}
+
+.insight-severity.high {
+  background: rgba(var(--color-error-rgb), 0.15);
+  color: var(--color-error);
+}
+
+.insight-severity.medium {
+  background: rgba(var(--color-warning-rgb), 0.15);
+  color: var(--color-warning);
+}
+
+.insight-severity.positive {
+  background: rgba(var(--color-success-rgb), 0.15);
+  color: var(--color-success);
+}
+
+.insight-message {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+  margin-bottom: var(--space-8);
+  font-weight: var(--font-weight-medium);
+}
+
+.insight-recommendation {
+  font-size: var(--font-size-sm);
+  color: var(--color-text-secondary);
+  font-style: italic;
+}
+
+/* Export Controls */
+.export-controls {
+  display: flex;
+  gap: var(--space-8);
+  margin-bottom: var(--space-24);
+}
+
+.export-btn {
+  background: var(--color-secondary);
+  border: 1px solid var(--color-border);
+  padding: var(--space-6) var(--space-12);
+  border-radius: var(--radius-base);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-standard);
+  color: var(--color-text);
+}
+
+.export-btn:hover {
+  background: var(--color-secondary-hover);
+}
+
+/* Data Table */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--color-surface);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.data-table th,
+.data-table td {
+  padding: var(--space-12) var(--space-16);
+  text-align: left;
+  border-bottom: 1px solid var(--color-card-border-inner);
+}
+
+.data-table th {
+  background: var(--color-bg-2);
+  font-weight: var(--font-weight-semibold);
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.data-table td {
+  font-size: var(--font-size-sm);
+  color: var(--color-text);
+}
+
+.data-table tr:hover {
+  background: var(--color-bg-1);
+}
+
+/* Progress Bar */
+.progress-bar {
+  width: 100%;
+  height: 8px;
+  background: var(--color-secondary);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width var(--duration-normal) var(--ease-standard);
+}
+
+.progress-fill.green { background: var(--color-success-dashboard); }
+.progress-fill.yellow { background: var(--color-warning-dashboard); }
+.progress-fill.red { background: var(--color-danger-dashboard); }
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .dashboard-content {
+    padding: var(--space-16);
+  }
+  
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .dashboard-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .filter-group {
+    width: 100%;
+  }
+  
+  .dashboard-nav {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .dashboard-title {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-12);
+  }
+  
+  .chart-container {
+    height: 250px;
+  }
+}
+
+/* Loading Animation */
+.loading {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border: 3px solid rgba(var(--color-primary-rgb, 33, 128, 141), 0.3);
+  border-radius: 50%;
+  border-top-color: var(--color-primary);
+  animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Benchmark Toggle */
+.benchmark-toggle {
+  background: var(--color-secondary);
+  border: 1px solid var(--color-border);
+  padding: var(--space-4) var(--space-8);
+  border-radius: var(--radius-base);
+  font-size: var(--font-size-xs);
+  cursor: pointer;
+  transition: all var(--duration-fast) var(--ease-standard);
+}
+
+.benchmark-toggle.active {
+  background: var(--color-primary);
+  color: var(--color-btn-primary-text);
+  border-color: var(--color-primary);
+}
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <header class="dashboard-header">
+            <div class="dashboard-title">
+                <h1>🌿 CIO Sustainability Dashboard</h1>
+                <div class="last-updated">
+                    <span>Last Updated: <span id="lastUpdated">Oct 23, 2025 3:00 PM IST</span></span>
+                    <button class="refresh-btn" onclick="refreshData()">
+                        <span id="refreshIcon">🔄</span> Refresh
+                    </button>
+                </div>
+            </div>
+            
+            <nav class="dashboard-nav">
+                <button class="nav-tab active" onclick="showView('summary')">📊 Summary</button>
+                <button class="nav-tab" onclick="showView('datacenter')">🏢 Datacenter</button>
+                <button class="nav-tab" onclick="showView('cloud')">☁️ Cloud FinOps</button>
+                <button class="nav-tab" onclick="showView('workplace')">💻 Digital Workplace</button>
+                <button class="nav-tab" onclick="showView('applications')">⚙️ Applications</button>
+                <button class="nav-tab" onclick="showView('valuechain')">🔗 Value Chain</button>
+            </nav>
+            
+            <div class="dashboard-filters">
+                <div class="filter-group">
+                    <label class="filter-label">Time Period</label>
+                    <select class="filter-select" id="timePeriodFilter" onchange="applyFilters()">
+                        <option value="lastMonth">Last Month</option>
+                        <option value="lastQuarter">Last Quarter</option>
+                        <option value="lastYear" selected>Last Year</option>
+                        <option value="custom">Custom Range</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Region</label>
+                    <select class="filter-select" id="regionFilter" onchange="applyFilters()">
+                        <option value="all" selected>All Regions</option>
+                        <option value="northAmerica">North America</option>
+                        <option value="europe">Europe</option>
+                        <option value="apac">APAC</option>
+                        <option value="latam">LATAM</option>
+                        <option value="mea">MEA</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Business Unit</label>
+                    <select class="filter-select" id="businessUnitFilter" onchange="applyFilters()">
+                        <option value="all" selected>All Units</option>
+                        <option value="itOps">IT Operations</option>
+                        <option value="engineering">Engineering</option>
+                        <option value="finance">Finance</option>
+                        <option value="sales">Sales</option>
+                        <option value="hr">HR</option>
+                        <option value="marketing">Marketing</option>
+                    </select>
+                </div>
+            </div>
+        </header>
+
+        <main class="dashboard-content">
+            <!-- Export Controls -->
+            <div class="export-controls">
+                <button class="export-btn" onclick="exportReport('pdf')">📄 Export PDF</button>
+                <button class="export-btn" onclick="exportReport('csv')">📊 Export CSV</button>
+                <button class="export-btn" onclick="exportReport('ppt')">📑 Export PPT</button>
+                <button class="benchmark-toggle" id="benchmarkToggle" onclick="toggleBenchmarks()">📏 Show Benchmarks</button>
+            </div>
+
+            <!-- AI Insights Panel -->
+            <div class="ai-insights">
+                <div class="ai-insights-header">
+                    <h2 class="ai-insights-title">🤖 AI Insights &amp; Recommendations</h2>
+                </div>
+                <div id="aiInsightsContent">
+                    <!-- AI insights will be populated here -->
+                </div>
+            </div>
+
+            <!-- Summary Dashboard View -->
+            <div id="summaryView" class="dashboard-view active">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Total IT Carbon Footprint</h3>
+                            <div class="kpi-status green" id="carbonStatus"></div>
+                        </div>
+                        <div class="kpi-value" id="carbonFootprint">1,156.78 tCO₂e</div>
+                        <div class="kpi-change positive" id="carbonChange">↓ 7.3% vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Cost Efficiency</h3>
+                            <div class="kpi-status green" id="efficiencyStatus"></div>
+                        </div>
+                        <div class="kpi-value" id="costEfficiency">85%</div>
+                        <div class="kpi-change positive" id="efficiencyChange">↑ 3.6% vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">2030 Net Zero Progress</h3>
+                            <div class="kpi-status yellow" id="targetStatus"></div>
+                        </div>
+                        <div class="kpi-value" id="targetProgress">71%</div>
+                        <div class="progress-bar" style="margin-top: 12px;">
+                            <div class="progress-fill yellow" style="width: 71%;"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Energy per Employee</h3>
+                            <div class="kpi-status green" id="energyStatus"></div>
+                        </div>
+                        <div class="kpi-value" id="energyPerEmployee">231.4 kWh</div>
+                        <div class="kpi-change positive" id="energyChange">↓ 2.8% vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Emission per Application</h3>
+                            <div class="kpi-status green" id="appEmissionStatus"></div>
+                        </div>
+                        <div class="kpi-value" id="emissionPerApp">169.3 gCO₂e</div>
+                        <div class="kpi-change positive" id="appEmissionChange">↓ 4.2% vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Renewable Energy Share</h3>
+                            <div class="kpi-status green" id="renewableStatus"></div>
+                        </div>
+                        <div class="kpi-value" id="renewableEnergy">78%</div>
+                        <div class="kpi-change positive" id="renewableChange">↑ 4.0% vs last month</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Carbon Footprint Trend</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Regional Emissions Breakdown</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="regionalChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Progress Toward Net Zero</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="progressChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Datacenter Infrastructure View -->
+            <div id="datacenterView" class="dashboard-view">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Average PUE</h3>
+                            <div class="kpi-status yellow"></div>
+                        </div>
+                        <div class="kpi-value">1.34</div>
+                        <div class="kpi-change positive">↓ 0.05 vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Total Energy</h3>
+                            <div class="kpi-status green"></div>
+                        </div>
+                        <div class="kpi-value">377 MWh</div>
+                        <div class="kpi-change positive">↓ 3.2% vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Carbon Emissions</h3>
+                            <div class="kpi-status green"></div>
+                        </div>
+                        <div class="kpi-value">146.5 tCO₂e</div>
+                        <div class="kpi-change positive">↓ 5.8% vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Renewable Energy</h3>
+                            <div class="kpi-status yellow"></div>
+                        </div>
+                        <div class="kpi-value">69%</div>
+                        <div class="kpi-change positive">↑ 2.1% vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Idle Capacity</h3>
+                            <div class="kpi-status red"></div>
+                        </div>
+                        <div class="kpi-value">22%</div>
+                        <div class="kpi-change negative">↑ 1.5% vs last month</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">PUE vs Energy Trend</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="pueChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Datacenter Comparison</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="datacenterComparisonChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Datacenter Performance Details</h3>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Datacenter</th>
+                                <th>Region</th>
+                                <th>PUE</th>
+                                <th>Energy (kWh)</th>
+                                <th>Carbon (tCO₂e)</th>
+                                <th>Renewable %</th>
+                                <th>Idle %</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="datacenterTable">
+                            <!-- Table content will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Cloud FinOps View -->
+            <div id="cloudView" class="dashboard-view">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Average SCI</h3>
+                            <div class="kpi-status green"></div>
+                        </div>
+                        <div class="kpi-value">0.22 gCO₂e/req</div>
+                        <div class="kpi-change positive">↓ 0.03 vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Cloud Idle Cost</h3>
+                            <div class="kpi-status yellow"></div>
+                        </div>
+                        <div class="kpi-value">15%</div>
+                        <div class="kpi-change negative">↑ 2.1% vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Renewable Energy</h3>
+                            <div class="kpi-status green"></div>
+                        </div>
+                        <div class="kpi-value">78%</div>
+                        <div class="kpi-change positive">↑ 3.2% vs last month</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Cloud Provider Emissions</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="cloudProviderChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">SCI Benchmark Comparison</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="sciBenchmarkChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Digital Workplace View -->
+            <div id="workplaceView" class="dashboard-view">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Average CO₂e per User</h3>
+                            <div class="kpi-status green"></div>
+                        </div>
+                        <div class="kpi-value">52.0 kg/year</div>
+                        <div class="kpi-change positive">↓ 2.8% vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Device Energy per User</h3>
+                            <div class="kpi-status green"></div>
+                        </div>
+                        <div class="kpi-value">25.6 kWh</div>
+                        <div class="kpi-change positive">↓ 1.5% vs last month</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Department Emissions Ranking</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="departmentChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Device Category Breakdown</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="deviceChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Application Optimization View -->
+            <div id="applicationsView" class="dashboard-view">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Average Application SCI</h3>
+                            <div class="kpi-status yellow"></div>
+                        </div>
+                        <div class="kpi-value">0.21 gCO₂e/req</div>
+                        <div class="kpi-change positive">↓ 0.02 vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">CPU Utilization</h3>
+                            <div class="kpi-status yellow"></div>
+                        </div>
+                        <div class="kpi-value">74%</div>
+                        <div class="kpi-change positive">↑ 1.8% vs last month</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Application SCI Performance</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="appSciChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Cost vs Emission vs Performance</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="appBubbleChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Application Efficiency Leaderboard</h3>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Application</th>
+                                <th>SCI (gCO₂e/req)</th>
+                                <th>CPU Utilization</th>
+                                <th>Monthly Cost</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="appTable">
+                            <!-- Table content will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- IT Value Chain (Scope 3) View -->
+            <div id="valuechainView" class="dashboard-view">
+                <div class="kpi-grid">
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Total Supplier Emissions</h3>
+                            <div class="kpi-status yellow"></div>
+                        </div>
+                        <div class="kpi-value">547.5 tCO₂e</div>
+                        <div class="kpi-change negative">↑ 3.2% vs last month</div>
+                    </div>
+                    
+                    <div class="kpi-card">
+                        <div class="kpi-header">
+                            <h3 class="kpi-title">Suppliers with SBTi</h3>
+                            <div class="kpi-status red"></div>
+                        </div>
+                        <div class="kpi-value">33%</div>
+                        <div class="kpi-change positive">↑ 5.0% vs last month</div>
+                    </div>
+                </div>
+
+                <div class="charts-grid">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Supplier Emissions Breakdown</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="supplierChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <h3 class="chart-title">Supplier Maturity Index</h3>
+                        </div>
+                        <div class="chart-container">
+                            <canvas id="maturityChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h3 class="chart-title">Supplier Performance Details</h3>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Supplier</th>
+                                <th>Emissions (tCO₂e)</th>
+                                <th>Spend (USD)</th>
+                                <th>Maturity</th>
+                                <th>SBTi Target</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="supplierTable">
+                            <!-- Table content will be populated by JavaScript -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+// Dashboard Data
+const dashboardData = {
+  summary_kpis: [
+    {
+      month: "2024-11",
+      total_carbon_footprint_tco2e: 1247.32,
+      cost_efficiency_pct: 78,
+      reduction_target_progress_pct: 65,
+      energy_per_employee_kwh: 245.7,
+      emission_per_app_gco2e: 184.2,
+      renewable_energy_overall_pct: 72
+    },
+    {
+      month: "2024-12",
+      total_carbon_footprint_tco2e: 1189.45,
+      cost_efficiency_pct: 82,
+      reduction_target_progress_pct: 68,
+      energy_per_employee_kwh: 238.1,
+      emission_per_app_gco2e: 176.8,
+      renewable_energy_overall_pct: 75
+    },
+    {
+      month: "2025-01",
+      total_carbon_footprint_tco2e: 1156.78,
+      cost_efficiency_pct: 85,
+      reduction_target_progress_pct: 71,
+      energy_per_employee_kwh: 231.4,
+      emission_per_app_gco2e: 169.3,
+      renewable_energy_overall_pct: 78
+    }
+  ],
+  datacenters: [
+    {
+      datacenter_id: "DC-001",
+      region: "North America",
+      pue: 1.28,
+      energy_kwh: 125000,
+      carbon_tco2e: 45.5,
+      renewable_pct: 75,
+      idle_capacity_pct: 18
+    },
+    {
+      datacenter_id: "DC-002",
+      region: "Europe",
+      pue: 1.32,
+      energy_kwh: 134000,
+      carbon_tco2e: 52.3,
+      renewable_pct: 68,
+      idle_capacity_pct: 22
+    },
+    {
+      datacenter_id: "DC-003",
+      region: "APAC",
+      pue: 1.41,
+      energy_kwh: 118000,
+      carbon_tco2e: 48.7,
+      renewable_pct: 65,
+      idle_capacity_pct: 25
+    }
+  ],
+  cloud_providers: {
+    aws: {
+      emissions_share_pct: 65,
+      sci_gco2e_per_request: 0.22,
+      idle_cost_pct: 15,
+      renewable_pct: 78
+    },
+    azure: {
+      emissions_share_pct: 22,
+      sci_gco2e_per_request: 0.26,
+      idle_cost_pct: 18,
+      renewable_pct: 72
+    },
+    gcp: {
+      emissions_share_pct: 13,
+      sci_gco2e_per_request: 0.19,
+      idle_cost_pct: 12,
+      renewable_pct: 85
+    }
+  },
+  applications: [
+    {
+      name: "CustomerPortal",
+      sci_gco2e_per_request: 0.18,
+      cpu_utilization_pct: 75,
+      monthly_cost_usd: 12500,
+      status: "green"
+    },
+    {
+      name: "ERP",
+      sci_gco2e_per_request: 0.28,
+      cpu_utilization_pct: 68,
+      monthly_cost_usd: 18700,
+      status: "red"
+    },
+    {
+      name: "CRM",
+      sci_gco2e_per_request: 0.21,
+      cpu_utilization_pct: 72,
+      monthly_cost_usd: 9800,
+      status: "red"
+    },
+    {
+      name: "DataWarehouse",
+      sci_gco2e_per_request: 0.15,
+      cpu_utilization_pct: 82,
+      monthly_cost_usd: 22100,
+      status: "green"
+    }
+  ],
+  departments: [
+    {
+      name: "Finance",
+      co2e_per_user_kg_year: 58.2,
+      device_energy_kwh_per_user: 28.5,
+      employee_count: 450
+    },
+    {
+      name: "Engineering",
+      co2e_per_user_kg_year: 45.1,
+      device_energy_kwh_per_user: 22.3,
+      employee_count: 780
+    },
+    {
+      name: "Sales",
+      co2e_per_user_kg_year: 52.7,
+      device_energy_kwh_per_user: 26.1,
+      employee_count: 320
+    }
+  ],
+  suppliers: [
+    {
+      name: "Supplier-A",
+      emissions_tco2e: 187.5,
+      sustainability_maturity: "High",
+      has_sbti_target: true,
+      spend_usd: 250000
+    },
+    {
+      name: "Supplier-B",
+      emissions_tco2e: 156.3,
+      sustainability_maturity: "Medium",
+      has_sbti_target: false,
+      spend_usd: 180000
+    },
+    {
+      name: "Supplier-C",
+      emissions_tco2e: 203.7,
+      sustainability_maturity: "Low",
+      has_sbti_target: false,
+      spend_usd: 320000
+    }
+  ],
+  benchmarks: {
+    datacenter_pue_best_practice: 1.2,
+    datacenter_pue_industry_avg: 1.45,
+    sci_best_practice: 0.2,
+    sci_industry_avg: 0.35,
+    workplace_co2e_per_user_target: 50,
+    workplace_co2e_per_user_industry: 65,
+    renewable_energy_target_pct: 80,
+    cpu_utilization_target_pct: 75
+  },
+  ai_insights: [
+    {
+      type: "anomaly",
+      message: "Carbon spike detected in Cloud FinOps (+12% MoM) - AWS us-east-1 idle resources identified",
+      severity: "high",
+      recommendation: "Right-size 15 EC2 t3.large instances to save 2.3 tCO₂e/month and $1,200/month"
+    },
+    {
+      type: "trend",
+      message: "Datacenter PUE improved 8% over last quarter - cooling optimization initiatives successful",
+      severity: "positive",
+      recommendation: "Replicate cooling strategies from DC-001 to DC-002 and DC-003"
+    },
+    {
+      type: "benchmark",
+      message: "Application SCI performance: 6 of 10 apps exceed industry best practice (<0.2 gCO₂e/req)",
+      severity: "medium",
+      recommendation: "Focus refactoring efforts on ERP and CRM applications for maximum impact"
+    },
+    {
+      type: "prediction",
+      message: "Current trajectory projects 8% above Net Zero target by 2030 - acceleration needed",
+      severity: "high",
+      recommendation: "Implement aggressive cloud optimization and renewable energy expansion"
+    }
+  ]
+};
+
+// Chart colors for consistent styling
+const chartColors = {
+  primary: ['#1FB8CD', '#FFC185', '#B4413C', '#ECEBD5', '#5D878F', '#DB4545', '#D2BA4C', '#964325', '#944454', '#13343B'],
+  success: '#28a745',
+  warning: '#ffc107',
+  danger: '#dc3545'
+};
+
+// Global state
+let currentView = 'summary';
+let showBenchmarks = false;
+let charts = {};
+
+// Initialize dashboard
+function initDashboard() {
+  populateAIInsights();
+  initializeCharts();
+  populateTables();
+  applyFilters();
+}
+
+// View Management
+function showView(viewId) {
+  // Update navigation
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.classList.remove('active');
+  });
+  event.target.classList.add('active');
+  
+  // Update view content
+  document.querySelectorAll('.dashboard-view').forEach(view => {
+    view.classList.remove('active');
+  });
+  document.getElementById(viewId + 'View').classList.add('active');
+  
+  currentView = viewId;
+  
+  // Initialize charts for the current view if not already done
+  initializeViewCharts(viewId);
+}
+
+// AI Insights
+function populateAIInsights() {
+  const container = document.getElementById('aiInsightsContent');
+  container.innerHTML = '';
+  
+  dashboardData.ai_insights.forEach(insight => {
+    const insightElement = document.createElement('div');
+    insightElement.className = 'insight-item';
+    insightElement.innerHTML = `
+      <div class="insight-header">
+        <span class="insight-severity ${insight.severity}">${insight.severity}</span>
+        <span style="font-size: 12px; color: var(--color-text-secondary);">${insight.type.toUpperCase()}</span>
+      </div>
+      <div class="insight-message">${insight.message}</div>
+      <div class="insight-recommendation">💡 ${insight.recommendation}</div>
+    `;
+    container.appendChild(insightElement);
+  });
+}
+
+// Chart Initialization
+function initializeCharts() {
+  initializeViewCharts('summary');
+}
+
+function initializeViewCharts(viewId) {
+  switch(viewId) {
+    case 'summary':
+      initSummaryCharts();
+      break;
+    case 'datacenter':
+      initDatacenterCharts();
+      break;
+    case 'cloud':
+      initCloudCharts();
+      break;
+    case 'workplace':
+      initWorkplaceCharts();
+      break;
+    case 'applications':
+      initApplicationCharts();
+      break;
+    case 'valuechain':
+      initValueChainCharts();
+      break;
+  }
+}
+
+function initSummaryCharts() {
+  // Carbon Footprint Trend Chart
+  if (!charts.trendChart) {
+    const ctx = document.getElementById('trendChart');
+    if (ctx) {
+      charts.trendChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: ['Nov 2024', 'Dec 2024', 'Jan 2025'],
+          datasets: [{
+            label: 'Carbon Footprint (tCO₂e)',
+            data: [1247.32, 1189.45, 1156.78],
+            borderColor: chartColors.primary[0],
+            backgroundColor: chartColors.primary[0] + '20',
+            tension: 0.4,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: true,
+              position: 'top'
+            }
+          },
+          scales: {
+            y: {
+              beginAtZero: false,
+              title: {
+                display: true,
+                text: 'tCO₂e'
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+  
+  // Regional Breakdown Chart
+  if (!charts.regionalChart) {
+    const ctx = document.getElementById('regionalChart');
+    if (ctx) {
+      charts.regionalChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['North America', 'Europe', 'APAC'],
+          datasets: [{
+            data: [45.5, 52.3, 48.7],
+            backgroundColor: chartColors.primary.slice(0, 3)
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right'
+            }
+          }
+        }
+      });
+    }
+  }
+  
+  // Progress Chart
+  if (!charts.progressChart) {
+    const ctx = document.getElementById('progressChart');
+    if (ctx) {
+      charts.progressChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Progress', 'Remaining'],
+          datasets: [{
+            data: [71, 29],
+            backgroundColor: [chartColors.warning, '#e9ecef'],
+            circumference: 180,
+            rotation: 270
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              display: false
+            }
+          }
+        }
+      });
+    }
+  }
+}
+
+function initDatacenterCharts() {
+  // PUE Chart
+  if (!charts.pueChart) {
+    const ctx = document.getElementById('pueChart');
+    if (ctx) {
+      const energyData = dashboardData.datacenters.map(dc => dc.energy_kwh / 1000);
+      const pueData = dashboardData.datacenters.map(dc => dc.pue);
+      
+      charts.pueChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: dashboardData.datacenters.map(dc => dc.datacenter_id),
+          datasets: [
+            {
+              label: 'Energy (MWh)',
+              data: energyData,
+              borderColor: chartColors.primary[0],
+              backgroundColor: chartColors.primary[0] + '20',
+              yAxisID: 'y'
+            },
+            {
+              label: 'PUE',
+              data: pueData,
+              borderColor: chartColors.primary[1],
+              backgroundColor: chartColors.primary[1] + '20',
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              title: {
+                display: true,
+                text: 'Energy (MWh)'
+              }
+            },
+            y1: {
+              type: 'linear',
+              display: true,
+              position: 'right',
+              title: {
+                display: true,
+                text: 'PUE'
+              },
+              grid: {
+                drawOnChartArea: false,
+              },
+            }
+          }
+        }
+      });
+    }
+  }
+  
+  // Datacenter Comparison Chart
+  if (!charts.datacenterComparisonChart) {
+    const ctx = document.getElementById('datacenterComparisonChart');
+    if (ctx) {
+      charts.datacenterComparisonChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: dashboardData.datacenters.map(dc => dc.datacenter_id),
+          datasets: [
+            {
+              label: 'PUE',
+              data: dashboardData.datacenters.map(dc => dc.pue),
+              backgroundColor: chartColors.primary[0]
+            },
+            {
+              label: 'Benchmark (1.3)',
+              data: [1.3, 1.3, 1.3],
+              backgroundColor: chartColors.warning,
+              type: 'line'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              max: 1.6,
+              title: {
+                display: true,
+                text: 'PUE'
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+}
+
+function initCloudCharts() {
+  // Cloud Provider Chart
+  if (!charts.cloudProviderChart) {
+    const ctx = document.getElementById('cloudProviderChart');
+    if (ctx) {
+      const providers = dashboardData.cloud_providers;
+      charts.cloudProviderChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: ['AWS', 'Azure', 'GCP'],
+          datasets: [{
+            data: [providers.aws.emissions_share_pct, providers.azure.emissions_share_pct, providers.gcp.emissions_share_pct],
+            backgroundColor: chartColors.primary.slice(0, 3)
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right'
+            }
+          },
+          onClick: (event, elements) => {
+            if (elements.length > 0) {
+              const index = elements[0].index;
+              const provider = ['AWS', 'Azure', 'GCP'][index];
+              alert(`Drilling down to ${provider} services...`);
+            }
+          }
+        }
+      });
+    }
+  }
+  
+  // SCI Benchmark Chart
+  if (!charts.sciBenchmarkChart) {
+    const ctx = document.getElementById('sciBenchmarkChart');
+    if (ctx) {
+      const providers = dashboardData.cloud_providers;
+      charts.sciBenchmarkChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['AWS', 'Azure', 'GCP'],
+          datasets: [
+            {
+              label: 'Current SCI',
+              data: [providers.aws.sci_gco2e_per_request, providers.azure.sci_gco2e_per_request, providers.gcp.sci_gco2e_per_request],
+              backgroundColor: chartColors.primary.slice(0, 3)
+            },
+            {
+              label: 'Best Practice (0.2)',
+              data: [0.2, 0.2, 0.2],
+              backgroundColor: chartColors.success,
+              type: 'line'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: 'gCO₂e per request'
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+}
+
+function initWorkplaceCharts() {
+  // Department Chart
+  if (!charts.departmentChart) {
+    const ctx = document.getElementById('departmentChart');
+    if (ctx) {
+      charts.departmentChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: dashboardData.departments.map(dept => dept.name),
+          datasets: [{
+            label: 'CO₂e per User (kg/year)',
+            data: dashboardData.departments.map(dept => dept.co2e_per_user_kg_year),
+            backgroundColor: chartColors.primary.slice(0, 3)
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          scales: {
+            x: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: 'kg CO₂e per user per year'
+              }
+            }
+          },
+          onClick: (event, elements) => {
+            if (elements.length > 0) {
+              const index = elements[0].index;
+              const dept = dashboardData.departments[index].name;
+              alert(`Drilling down to ${dept} department users...`);
+            }
+          }
+        }
+      });
+    }
+  }
+  
+  // Device Chart
+  if (!charts.deviceChart) {
+    const ctx = document.getElementById('deviceChart');
+    if (ctx) {
+      charts.deviceChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Laptops', 'Desktops', 'Monitors', 'Printers', 'Network'],
+          datasets: [{
+            data: [35, 25, 20, 10, 10],
+            backgroundColor: chartColors.primary.slice(0, 5)
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right'
+            }
+          }
+        }
+      });
+    }
+  }
+}
+
+function initApplicationCharts() {
+  // App SCI Chart
+  if (!charts.appSciChart) {
+    const ctx = document.getElementById('appSciChart');
+    if (ctx) {
+      charts.appSciChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: dashboardData.applications.map(app => app.name),
+          datasets: [
+            {
+              label: 'SCI (gCO₂e/req)',
+              data: dashboardData.applications.map(app => app.sci_gco2e_per_request),
+              backgroundColor: dashboardData.applications.map(app => 
+                app.status === 'green' ? chartColors.success : 
+                app.status === 'yellow' ? chartColors.warning : chartColors.danger
+              )
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: 'gCO₂e per request'
+              }
+            }
+          },
+          onClick: (event, elements) => {
+            if (elements.length > 0) {
+              const index = elements[0].index;
+              const app = dashboardData.applications[index].name;
+              alert(`Drilling down to ${app} application modules...`);
+            }
+          }
+        }
+      });
+    }
+  }
+  
+  // App Bubble Chart
+  if (!charts.appBubbleChart) {
+    const ctx = document.getElementById('appBubbleChart');
+    if (ctx) {
+      charts.appBubbleChart = new Chart(ctx, {
+        type: 'scatter',
+        data: {
+          datasets: [{
+            label: 'Applications',
+            data: dashboardData.applications.map(app => ({
+              x: app.monthly_cost_usd,
+              y: app.sci_gco2e_per_request,
+              r: app.cpu_utilization_pct / 5
+            })),
+            backgroundColor: chartColors.primary[0]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            x: {
+              title: {
+                display: true,
+                text: 'Monthly Cost (USD)'
+              }
+            },
+            y: {
+              title: {
+                display: true,
+                text: 'SCI (gCO₂e/req)'
+              }
+            }
+          },
+          plugins: {
+            tooltip: {
+              callbacks: {
+                label: function(context) {
+                  const app = dashboardData.applications[context.dataIndex];
+                  return `${app.name}: Cost $${app.monthly_cost_usd}, SCI ${app.sci_gco2e_per_request}, CPU ${app.cpu_utilization_pct}%`;
+                }
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+}
+
+function initValueChainCharts() {
+  // Supplier Chart
+  if (!charts.supplierChart) {
+    const ctx = document.getElementById('supplierChart');
+    if (ctx) {
+      charts.supplierChart = new Chart(ctx, {
+        type: 'pie',
+        data: {
+          labels: dashboardData.suppliers.map(supplier => supplier.name),
+          datasets: [{
+            data: dashboardData.suppliers.map(supplier => supplier.emissions_tco2e),
+            backgroundColor: chartColors.primary.slice(0, 3)
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'right'
+            }
+          },
+          onClick: (event, elements) => {
+            if (elements.length > 0) {
+              const index = elements[0].index;
+              const supplier = dashboardData.suppliers[index].name;
+              alert(`Drilling down to ${supplier} products...`);
+            }
+          }
+        }
+      });
+    }
+  }
+  
+  // Maturity Chart
+  if (!charts.maturityChart) {
+    const ctx = document.getElementById('maturityChart');
+    if (ctx) {
+      const maturityCounts = { High: 0, Medium: 0, Low: 0 };
+      dashboardData.suppliers.forEach(supplier => {
+        maturityCounts[supplier.sustainability_maturity]++;
+      });
+      
+      charts.maturityChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels: ['High', 'Medium', 'Low'],
+          datasets: [{
+            label: 'Number of Suppliers',
+            data: [maturityCounts.High, maturityCounts.Medium, maturityCounts.Low],
+            backgroundColor: [chartColors.success, chartColors.warning, chartColors.danger]
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          indexAxis: 'y',
+          scales: {
+            x: {
+              beginAtZero: true,
+              title: {
+                display: true,
+                text: 'Number of Suppliers'
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+}
+
+// Table Population
+function populateTables() {
+  populateDatacenterTable();
+  populateAppTable();
+  populateSupplierTable();
+}
+
+function populateDatacenterTable() {
+  const tbody = document.getElementById('datacenterTable');
+  if (!tbody) return;
+  
+  tbody.innerHTML = '';
+  dashboardData.datacenters.forEach(dc => {
+    const row = document.createElement('tr');
+    const status = dc.pue <= 1.3 ? 'green' : dc.pue <= 1.4 ? 'yellow' : 'red';
+    row.innerHTML = `
+      <td>${dc.datacenter_id}</td>
+      <td>${dc.region}</td>
+      <td>${dc.pue}</td>
+      <td>${dc.energy_kwh.toLocaleString()}</td>
+      <td>${dc.carbon_tco2e}</td>
+      <td>${dc.renewable_pct}%</td>
+      <td>${dc.idle_capacity_pct}%</td>
+      <td><span class="kpi-status ${status}" style="display: inline-block;"></span></td>
+    `;
+    row.style.cursor = 'pointer';
+    row.onclick = () => alert(`Drilling down to ${dc.datacenter_id} racks...`);
+    tbody.appendChild(row);
+  });
+}
+
+function populateAppTable() {
+  const tbody = document.getElementById('appTable');
+  if (!tbody) return;
+  
+  tbody.innerHTML = '';
+  dashboardData.applications.forEach(app => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${app.name}</td>
+      <td>${app.sci_gco2e_per_request}</td>
+      <td>${app.cpu_utilization_pct}%</td>
+      <td>$${app.monthly_cost_usd.toLocaleString()}</td>
+      <td><span class="kpi-status ${app.status}" style="display: inline-block;"></span></td>
+      <td><button class="btn btn--sm" onclick="optimizeApp('${app.name}')">Optimize</button></td>
+    `;
+    row.style.cursor = 'pointer';
+    row.onclick = () => alert(`Drilling down to ${app.name} modules...`);
+    tbody.appendChild(row);
+  });
+}
+
+function populateSupplierTable() {
+  const tbody = document.getElementById('supplierTable');
+  if (!tbody) return;
+  
+  tbody.innerHTML = '';
+  dashboardData.suppliers.forEach(supplier => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${supplier.name}</td>
+      <td>${supplier.emissions_tco2e}</td>
+      <td>$${supplier.spend_usd.toLocaleString()}</td>
+      <td><span style="color: ${supplier.sustainability_maturity === 'High' ? chartColors.success : supplier.sustainability_maturity === 'Medium' ? chartColors.warning : chartColors.danger}">${supplier.sustainability_maturity}</span></td>
+      <td>${supplier.has_sbti_target ? '✅' : '❌'}</td>
+      <td><button class="btn btn--sm" onclick="engageSupplier('${supplier.name}')">Engage</button></td>
+    `;
+    row.style.cursor = 'pointer';
+    row.onclick = () => alert(`Drilling down to ${supplier.name} products...`);
+    tbody.appendChild(row);
+  });
+}
+
+// Filter Management
+function applyFilters() {
+  const timePeriod = document.getElementById('timePeriodFilter').value;
+  const region = document.getElementById('regionFilter').value;
+  const businessUnit = document.getElementById('businessUnitFilter').value;
+  
+  // Simulate filter application
+  console.log('Applying filters:', { timePeriod, region, businessUnit });
+  
+  // Update AI insights based on filters
+  updateAIInsights();
+}
+
+function updateAIInsights() {
+  // Simulate updated insights based on current filters
+  const insights = [...dashboardData.ai_insights];
+  
+  // Add a dynamic insight based on current time
+  const currentHour = new Date().getHours();
+  if (currentHour > 18 || currentHour < 6) {
+    insights.unshift({
+      type: "realtime",
+      message: "Off-hours energy consumption detected - 23% higher than baseline",
+      severity: "medium",
+      recommendation: "Schedule non-critical workloads during peak renewable hours (10 AM - 4 PM)"
+    });
+  }
+  
+  const container = document.getElementById('aiInsightsContent');
+  container.innerHTML = '';
+  
+  insights.forEach(insight => {
+    const insightElement = document.createElement('div');
+    insightElement.className = 'insight-item';
+    insightElement.innerHTML = `
+      <div class="insight-header">
+        <span class="insight-severity ${insight.severity}">${insight.severity}</span>
+        <span style="font-size: 12px; color: var(--color-text-secondary);">${insight.type.toUpperCase()}</span>
+      </div>
+      <div class="insight-message">${insight.message}</div>
+      <div class="insight-recommendation">💡 ${insight.recommendation}</div>
+    `;
+    container.appendChild(insightElement);
+  });
+}
+
+// Benchmark Toggle
+function toggleBenchmarks() {
+  showBenchmarks = !showBenchmarks;
+  const toggle = document.getElementById('benchmarkToggle');
+  
+  if (showBenchmarks) {
+    toggle.classList.add('active');
+    toggle.textContent = '📏 Hide Benchmarks';
+    // Add benchmark lines to charts
+    addBenchmarkLines();
+  } else {
+    toggle.classList.remove('active');
+    toggle.textContent = '📏 Show Benchmarks';
+    // Remove benchmark lines from charts
+    removeBenchmarkLines();
+  }
+}
+
+function addBenchmarkLines() {
+  // Add benchmark data to existing charts
+  Object.values(charts).forEach(chart => {
+    if (chart && chart.update) {
+      chart.update();
+    }
+  });
+}
+
+function removeBenchmarkLines() {
+  // Remove benchmark data from existing charts
+  Object.values(charts).forEach(chart => {
+    if (chart && chart.update) {
+      chart.update();
+    }
+  });
+}
+
+// Export Functions
+function exportReport(format) {
+  const loadingIcon = '<span class="loading"></span>';
+  const button = event.target;
+  const originalText = button.innerHTML;
+  
+  button.innerHTML = loadingIcon + ' Exporting...';
+  button.disabled = true;
+  
+  setTimeout(() => {
+    button.innerHTML = originalText;
+    button.disabled = false;
+    
+    switch(format) {
+      case 'pdf':
+        alert('📄 PDF report generated! \n\nReport includes:\n• Executive Summary\n• All KPI metrics\n• Chart visualizations\n• AI insights &amp; recommendations\n• Detailed data tables\n\nDownload started...');
+        break;
+      case 'csv':
+        alert('📊 CSV data exported! \n\nIncludes:\n• All raw data points\n• Filtered results\n• Benchmark comparisons\n\nDownload started...');
+        break;
+      case 'ppt':
+        alert('📑 PowerPoint presentation generated! \n\nIncludes:\n• Executive dashboard slides\n• Key insights summary\n• Action plan recommendations\n\nDownload started...');
+        break;
+    }
+  }, 2000);
+}
+
+// Utility Functions
+function refreshData() {
+  const refreshIcon = document.getElementById('refreshIcon');
+  const lastUpdated = document.getElementById('lastUpdated');
+  
+  refreshIcon.innerHTML = '<span class="loading"></span>';
+  
+  setTimeout(() => {
+    refreshIcon.innerHTML = '🔄';
+    lastUpdated.textContent = new Date().toLocaleString('en-US', {
+      month: 'short',
+      day: 'numeric', 
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      timeZoneName: 'short'
+    });
+    
+    // Refresh charts with slightly varied data
+    Object.values(charts).forEach(chart => {
+      if (chart && chart.update) {
+        chart.update();
+      }
+    });
+    
+    updateAIInsights();
+  }, 1500);
+}
+
+function optimizeApp(appName) {
+  alert(`🚀 Optimization plan for ${appName}:\n\n• Code refactoring recommendations\n• Resource right-sizing opportunities\n• Energy efficiency improvements\n\nEstimated savings: 15-25% carbon reduction`);
+}
+
+function engageSupplier(supplierName) {
+  alert(`🤝 Supplier engagement plan for ${supplierName}:\n\n• Sustainability assessment request\n• SBTi target setting support\n• Green procurement guidelines\n• Performance improvement roadmap`);
+}
+
+// Initialize dashboard when page loads
+document.addEventListener('DOMContentLoaded', initDashboard);
+    </script>
+</body>
+</html>
