@@ -843,7 +843,20 @@ function refreshAllViews() {
     initAppBubbleChart();
     // Re-init cloud / supplier charts
     fetchData('cloud').then(cloud => { if (cloud && !cloud.error) initCloudProviderChart(cloud); });
-    fetchData('valuechain').then(vc => { if (vc && !vc.error) { initSupplierChart(vc); initMaturityChart(vc); } });
+    // Only initialize Value Chain charts if the Value Chain view is visible; otherwise remove any existing instances
+    fetchData('valuechain').then(vc => {
+        if (vc && !vc.error) {
+            const vcEl = document.getElementById('valuechainView');
+            const vcVisible = vcEl && (vcEl.style.display !== 'none' && vcEl.style.display !== '') || vcEl && vcEl.classList.contains('active');
+            if (vcVisible) {
+                initSupplierChart(vc);
+                initMaturityChart(vc);
+            } else {
+                try { if (chartInstances['supplierChart']) { chartInstances['supplierChart'].destroy(); delete chartInstances['supplierChart']; } } catch(e) {}
+                try { if (chartInstances['maturityChart']) { chartInstances['maturityChart'].destroy(); delete chartInstances['maturityChart']; } } catch(e) {}
+            }
+        }
+    });
 }
 
 // Loads summary/region/progress charts
@@ -887,8 +900,17 @@ async function loadDashboardData() {
 
         const valuechain = await fetchData('valuechain');
         if (valuechain && !valuechain.error) {
-            initSupplierChart(valuechain);
-            initMaturityChart(valuechain);
+            // Only initialize supplier/maturity charts when the Value Chain view is visible
+            const vcEl = document.getElementById('valuechainView');
+            const vcVisible = vcEl && (vcEl.style.display !== 'none' && vcEl.style.display !== '') || vcEl && vcEl.classList.contains('active');
+            if (vcVisible) {
+                initSupplierChart(valuechain);
+                initMaturityChart(valuechain);
+            } else {
+                // Destroy any existing instances to avoid charts leaking into other views
+                try { if (chartInstances['supplierChart']) { chartInstances['supplierChart'].destroy(); delete chartInstances['supplierChart']; } } catch(e) {}
+                try { if (chartInstances['maturityChart']) { chartInstances['maturityChart'].destroy(); delete chartInstances['maturityChart']; } } catch(e) {}
+            }
         }
 
         // Update KPI cards based on current filters

@@ -635,7 +635,6 @@ body {
                 <button class="nav-tab" onclick="showView('workplace')">💻 Digital Workplace</button>
                 <button class="nav-tab" onclick="showView('applications')">⚙️ Applications</button>
                 <button class="nav-tab" onclick="showView('valuechain')">🔗 Value Chain</button>
-        <button class="nav-tab" onclick="showView('agent')">🤖 Agent</button>
             </nav>
             
             <div class="dashboard-filters">
@@ -1059,20 +1058,6 @@ body {
                         <div class="kpi-change positive">↑ 5.0% vs last month</div>
                     </div>
                 </div>
-      </div>
-
-      <!-- Agent View (isolated from chat and insights) -->
-      <div id="agentView" class="dashboard-view">
-        <div class="chart-card">
-          <div class="chart-header">
-            <h3 class="chart-title">Agent Actions (isolated)</h3>
-          </div>
-          <div style="padding:12px;" id="agentViewContent">
-                        <!-- Agent UI will be rendered here by static/js/agent.js -->
-                        <div id="agentViewInner">Loading agent UI...</div>
-          </div>
-        </div>
-      </div>
 
                 <div class="charts-grid">
                     <div class="chart-card">
@@ -1136,6 +1121,5 @@ body {
       }
     }
   </script>
-  <script src="/static/js/agent.js"></script>
 </body>
 </html>

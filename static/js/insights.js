@@ -14,17 +14,15 @@ async function getAIInsights(section, metrics) {
         });
 
         const data = await response.json();
-        
+
         if (!response.ok) {
             console.error('Server error:', data.error);
             throw new Error(data.error || `HTTP error! status: ${response.status}`);
         }
 
-        if (!data.insights) {
-            throw new Error('No insights received from server');
-        }
-
-        return data.insights;
+        // Return the full response object. It may contain .insights (text)
+        // and/or .action_result (structured JSON for safe actions).
+        return data;
     } catch (error) {
         console.error('Error fetching insights:', error);
         throw error;  // Propagate error to be handled by updateInsightsSection
@@ -81,15 +79,243 @@ function updateInsightsSection(sectionId, metrics) {
     `;
 
     getAIInsights(sectionId, metrics)
-        .then(insights => {
-            // Insert returned insights (plain-text) and preserve line breaks
-            insightElement.innerHTML = '<div class="ai-result">' + (insights ? insights.replace(/\n/g, '<br>') : 'No insights returned') + '</div>';
+        .then(resp => {
+            // resp may contain resp.insights (string) and/or resp.action_result (object)
+            if (resp.action_result) {
+                // If this action_result contains filters to apply, apply them in the UI
+                    try {
+                        const ar = resp.action_result;
+                        const t = ar.type || ar.action || null;
+                        const filtersObj = ar.filters || ar.params || ar.payload || ar;
+                        if (t === 'set_filters' || filtersObj && (filtersObj.region || filtersObj.timePeriod || filtersObj.time_period || filtersObj.businessUnit || filtersObj.business_unit)) {
+                            applyFiltersFromObject(filtersObj);
+                        }
+                    } catch (e) {
+                        console.debug('Failed to apply filters from chat action_result', e);
+                    }
+
+                insightElement.innerHTML = actionResultToHtml(resp.action_result, sectionId);
+                // If the server also returned natural language insights, include them below
+                if (resp.insights) {
+                    insightElement.innerHTML += '<div style="margin-top:12px;color:#333">' + resp.insights.replace(/\n/g, '<br>') + '</div>';
+                }
+                return;
+            }
+
+            // Fallback to textual insights when no action_result
+            const text = resp.insights || 'No insights returned';
+            insightElement.innerHTML = '<div class="ai-result">' + text.replace(/\n/g, '<br>') + '</div>';
         })
         .catch(error => {
             insightElement.innerHTML = '<div style="color:red;">Error generating insights. Please try again later.</div>';
             console.error(error);
         });
 }
+
+// Helper: convert an action_result object from the server to HTML
+function actionResultToHtml(actionResult, sectionId) {
+    try {
+        if (!actionResult || typeof actionResult !== 'object') return '<div>No action result</div>';
+
+        const type = actionResult.type || actionResult.action || 'result';
+
+        if (type === 'filters' && Array.isArray(actionResult.filters)) {
+            return '<div style="padding:8px">Available filters:<ul>' + actionResult.filters.map(f => '<li>' + f + '</li>').join('') + '</ul></div>';
+        }
+
+        if (type === 'preview' && Array.isArray(actionResult.rows)) {
+            // render a small table preview
+            const rows = actionResult.rows;
+            const keys = Object.keys(rows[0] || {});
+            const header = '<tr>' + keys.map(k => '<th style="text-align:left;padding:6px;border-bottom:1px solid #eee">' + k + '</th>').join('') + '</tr>';
+            const body = rows.map(r => '<tr>' + keys.map(k => '<td style="padding:6px;border-bottom:1px solid #fafafa">' + (r[k] === null || r[k] === undefined ? '' : String(r[k])) + '</td>').join('') + '</tr>').join('');
+            return '<div style="padding:8px;overflow:auto"><div style="font-weight:600;margin-bottom:8px">Preview</div><table style="border-collapse:collapse;max-width:100%">' + header + body + '</table></div>';
+        }
+
+        if (type === 'csv' && actionResult.filename && actionResult.content) {
+            // create a download link for CSV content
+            const blobUrl = URL.createObjectURL(new Blob([actionResult.content], { type: 'text/csv' }));
+            return '<div style="padding:8px"><div style="font-weight:600;margin-bottom:6px">CSV export ready</div><a href="' + blobUrl + '" download="' + (actionResult.filename || 'export.csv') + '" style="color:#1B8FC9">Download ' + (actionResult.filename || 'export.csv') + '</a></div>';
+        }
+
+        if (type === 'summary' && actionResult.summary) {
+            // summary is an object of key->value
+            const rows = Object.entries(actionResult.summary).map(([k,v]) => '<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #f1f1f1"><div style="color:#666">' + k + '</div><div style="font-weight:600">' + String(v) + '</div></div>').join('');
+            return '<div style="padding:8px"><div style="font-weight:600;margin-bottom:8px">Summary</div>' + rows + '</div>';
+        }
+        if (type === 'deltas' && actionResult.payload) {
+            const rows = Object.entries(actionResult.payload).map(([k,v]) => {
+                if (v && v.error) {
+                    return '<tr><td style="padding:6px;border-bottom:1px solid #fafafa">' + escapeHtml(k) + '</td><td style="padding:6px;border-bottom:1px solid #fafafa" colspan="4">' + escapeHtml(v.error) + '</td></tr>';
+                }
+                const cur = (v.current !== null && v.current !== undefined) ? String(Number(v.current).toFixed(3)) : '';
+                const prev = (v.previous !== null && v.previous !== undefined) ? String(Number(v.previous).toFixed(3)) : '';
+                const absd = (v.delta !== null && v.delta !== undefined) ? String(Number(v.delta).toFixed(3)) : '';
+                const pct = (v.delta_pct !== null && v.delta_pct !== undefined) ? (Number(v.delta_pct).toFixed(2) + '%') : '';
+                const periods = (v.current_period && v.previous_period) ? (escapeHtml(v.current_period) + ' vs ' + escapeHtml(v.previous_period)) : '';
+                return '<tr>' +
+                    '<td style="padding:6px;border-bottom:1px solid #fafafa">' + escapeHtml(k) + '</td>' +
+                    '<td style="padding:6px;border-bottom:1px solid #fafafa">' + periods + '</td>' +
+                    '<td style="padding:6px;border-bottom:1px solid #fafafa">' + cur + '</td>' +
+                    '<td style="padding:6px;border-bottom:1px solid #fafafa">' + absd + '</td>' +
+                    '<td style="padding:6px;border-bottom:1px solid #fafafa">' + pct + '</td>' +
+                    '</tr>';
+            }).join('');
+            return '<div style="padding:8px;overflow:auto"><div style="font-weight:600;margin-bottom:8px">KPI Deltas</div><table style="border-collapse:collapse;max-width:100%"><tr><th style="text-align:left;padding:6px;border-bottom:1px solid #eee">KPI</th><th style="text-align:left;padding:6px;border-bottom:1px solid #eee">Periods</th><th style="text-align:left;padding:6px;border-bottom:1px solid #eee">Current</th><th style="text-align:left;padding:6px;border-bottom:1px solid #eee">Delta</th><th style="text-align:left;padding:6px;border-bottom:1px solid #eee">% Change</th></tr>' + rows + '</table></div>';
+        }
+
+        // Generic fallback: pretty-print JSON
+        return '<pre style="white-space:pre-wrap;padding:8px;background:#fafafa;border:1px solid #f0f4f7;border-radius:6px">' + escapeHtml(JSON.stringify(actionResult, null, 2)) + '</pre>';
+    } catch (e) {
+        console.error('Error rendering action result', e);
+        return '<div style="color:red">Failed to render action result</div>';
+    }
+}
+
+function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+// Apply a filters object to the UI and refresh views (safe, read-only)
+function _applyFiltersFromObject(filters, forceApply = false) {
+    try {
+        if (!filters || typeof filters !== 'object') return;
+
+        const timePeriod = filters.timePeriod || filters.time_period || filters.time || null;
+        const region = filters.region || filters.Region || null;
+        const businessUnit = filters.businessUnit || filters.business_unit || filters.business || null;
+
+        if (timePeriod && document.getElementById('timePeriodFilter')) {
+            document.getElementById('timePeriodFilter').value = timePeriod;
+        }
+        if (region && document.getElementById('regionFilter')) {
+            document.getElementById('regionFilter').value = region;
+        }
+        if (businessUnit && document.getElementById('businessUnitFilter')) {
+            document.getElementById('businessUnitFilter').value = businessUnit;
+        }
+
+        // Dispatch change events so any listeners react
+        ['timePeriodFilter','regionFilter','businessUnitFilter'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+
+        // Call existing page-level helpers if available
+        if (typeof applyFilters === 'function') {
+            try { applyFilters(); } catch (e) { console.debug('applyFilters failed', e); }
+        }
+        if (typeof refreshAllViews === 'function') {
+            try { refreshAllViews(); } catch (e) { console.debug('refreshAllViews failed', e); }
+        }
+
+        // show a brief confirmation in the global AI panel if present
+        const globalPanel = document.getElementById('aiInsightsContent');
+        if (globalPanel) {
+            const note = document.createElement('div');
+            note.style.padding = '8px';
+            note.style.marginTop = '8px';
+            note.style.border = '1px solid #e6f4f8';
+            note.style.background = '#f0fcff';
+            note.style.borderRadius = '6px';
+            const parts = [];
+            if (region) parts.push('Region=' + region);
+            if (timePeriod) parts.push('TimePeriod=' + timePeriod);
+            if (businessUnit) parts.push('BusinessUnit=' + businessUnit);
+            note.textContent = 'Filters applied: ' + (parts.length ? parts.join(', ') : 'none');
+            globalPanel.prepend(note);
+            setTimeout(() => { try { note.remove(); } catch (e) {} }, 6000);
+        }
+    } catch (e) {
+        console.error('applyFiltersFromObject error', e);
+    }
+}
+
+// Public wrapper that respects user preference for auto-apply
+function applyFiltersFromObject(filters, forceApply = false) {
+    try {
+        const pref = getAutoApplyPref();
+        if (!forceApply && !pref) {
+            // Show suggestion banner in AI panel instead of auto-applying
+            const globalPanel = document.getElementById('aiInsightsContent');
+            if (globalPanel) {
+                const wrapper = document.createElement('div');
+                wrapper.style.padding = '10px';
+                wrapper.style.marginTop = '8px';
+                wrapper.style.border = '1px solid #f0f4f6';
+                wrapper.style.background = '#fffaf0';
+                wrapper.style.borderRadius = '6px';
+                wrapper.innerHTML = '<div style="font-weight:600;margin-bottom:8px">Assistant suggested filters</div>';
+                const list = document.createElement('div');
+                const parts = [];
+                if (filters.region) parts.push('Region: ' + filters.region);
+                if (filters.timePeriod) parts.push('TimePeriod: ' + filters.timePeriod);
+                if (filters.businessUnit) parts.push('BusinessUnit: ' + filters.businessUnit);
+                list.innerHTML = '<div style="margin-bottom:8px">' + (parts.length ? parts.join('<br>') : 'No filters suggested') + '</div>';
+                const actions = document.createElement('div');
+                const applyBtn = document.createElement('button');
+                applyBtn.textContent = 'Apply filters';
+                applyBtn.style.marginRight = '8px';
+                applyBtn.onclick = () => { _applyFiltersFromObject(filters, true); try { wrapper.remove(); } catch (e) {} };
+                const dismissBtn = document.createElement('button');
+                dismissBtn.textContent = 'Dismiss';
+                dismissBtn.onclick = () => { try { wrapper.remove(); } catch (e) {} };
+                actions.appendChild(applyBtn);
+                actions.appendChild(dismissBtn);
+                wrapper.appendChild(list);
+                wrapper.appendChild(actions);
+                globalPanel.prepend(wrapper);
+                return;
+            }
+        }
+        // proceed to actually apply when pref=true or forceApply=true
+        _applyFiltersFromObject(filters, true);
+    } catch (e) {
+        console.error('applyFiltersFromObject wrapper error', e);
+    }
+}
+
+// Auto-apply preference stored in localStorage
+function getAutoApplyPref() {
+    try {
+        const raw = localStorage.getItem('assistant_auto_apply_filters_v1');
+        if (raw === null) return false; // default off
+        return raw === '1' || raw === 'true';
+    } catch (e) { return false; }
+}
+
+function setAutoApplyPref(val) {
+    try {
+        localStorage.setItem('assistant_auto_apply_filters_v1', val ? '1' : '0');
+    } catch (e) {}
+}
+
+// Inject a small toggle into the AI panel so users can opt-in to auto-apply
+function initAutoApplyToggle() {
+    try {
+        const panel = document.getElementById('aiInsightsContent');
+        if (!panel) return;
+        // avoid duplicate
+        if (document.getElementById('assistantAutoApplyToggle')) return;
+        const container = document.createElement('div');
+        container.id = 'assistantAutoApplyToggle';
+        container.style.position = 'absolute';
+        container.style.right = '14px';
+        container.style.top = '14px';
+        container.style.fontSize = '13px';
+        container.innerHTML = '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" id="assistantAutoApplyCheckbox" /> <span>Auto-apply assistant filters</span></label>';
+        // ensure panel has relative positioning
+        panel.style.position = panel.style.position || 'relative';
+        panel.appendChild(container);
+
+        const cb = document.getElementById('assistantAutoApplyCheckbox');
+        cb.checked = getAutoApplyPref();
+        cb.addEventListener('change', (e) => { setAutoApplyPref(e.target.checked); });
+    } catch (e) { console.debug('initAutoApplyToggle error', e); }
+}
+
+// initialize toggle when DOM ready
+document.addEventListener('DOMContentLoaded', () => { try { initAutoApplyToggle(); } catch (e) {} });
 
 function showView(viewId) {
     // Remove 'active' class from all tabs
@@ -122,6 +348,18 @@ function showView(viewId) {
     } catch (e) {
         // non-fatal
         console.debug('Error toggling AI insight slots on view change', e);
+    }
+
+    // If the user just opened the Value Chain view, ensure supplier/maturity charts are (re)initialized
+    try {
+        if (viewId === 'valuechain') {
+            if (typeof refreshAllViews === 'function') {
+                // refresh only will initialize the value chain charts when visible
+                refreshAllViews();
+            }
+        }
+    } catch (e) {
+        console.debug('Error refreshing Value Chain charts on view change', e);
     }
 }
 
@@ -386,23 +624,156 @@ async function sendChatMessage(text) {
         const region = document.getElementById('regionFilter')?.value || null;
         const businessUnit = document.getElementById('businessUnitFilter')?.value || null;
 
+        // Basic client-side intent parsing for safe actions (set_filters)
+        // If the user writes something like "Apply Region = Europe" or "Set Time Period to previousMonth",
+        // we detect it and include an explicit action in the metrics so the backend runs the safe handler.
         const metrics = {
             message: text,
             context: { timePeriod, region, businessUnit }
         };
 
+        // Simple regex-based parser to catch common set-filter commands
+        try {
+            const lc = text.toLowerCase();
+            const setFilters = {};
+
+            // match patterns like: apply region = europe, set region to europe, region: europe
+            // capture up to common stop words to avoid swallowing the rest of the sentence
+            const regionMatch = text.match(/region\s*(?:=|:|to)?\s*([A-Za-z0-9\-\s]+?)(?:\s+(?:and\b|for\b|which\b|that\b|show\b|with\b|vs\b|compare\b)|\s*,|$)/i);
+            if (regionMatch && regionMatch[1]) {
+                let val = regionMatch[1].trim();
+                // normalize whitespace
+                val = val.replace(/\s+/g, ' ');
+                if (val && !/^(apply|set|show|list)$/i.test(val)) {
+                    // validate against the region select if present
+                    const regionSelect = document.getElementById('regionFilter');
+                    let matched = null;
+                    if (regionSelect) {
+                        const opts = Array.from(regionSelect.options).map(o => ({ v: o.value, t: (o.text || o.value).toLowerCase() }));
+                        const lookup = val.toLowerCase();
+                        // exact match on option text/value
+                        matched = opts.find(o => o.t === lookup || o.v.toLowerCase() === lookup);
+                        if (!matched) {
+                            // fuzzy contains match (e.g., 'europe' inside 'Europe - EU')
+                            matched = opts.find(o => o.t.includes(lookup) || o.v.toLowerCase().includes(lookup));
+                        }
+                    }
+                    const fallbackRegions = ['europe','north america','apac','emea','latam','asia','americas'];
+                    if (matched) {
+                        setFilters.region = matched.v || matched.t;
+                    } else if (fallbackRegions.includes(val.toLowerCase())) {
+                        setFilters.region = val;
+                    } else if (val.length > 0 && val.length <= 20 && /^[A-Za-z\s\-]+$/.test(val)) {
+                        // short freeform token that looks like a region (accept it)
+                        setFilters.region = val;
+                    } else {
+                        // ambiguous parsing: don't set region and prompt user instead
+                        const clar = "I couldn't confidently identify a region from your request. Did you mean 'Europe'? Please confirm.";
+                        const container = document.getElementById('sustainabilityChatMessages');
+                        if (container && container.lastChild && container.lastChild.querySelector('.chat-bubble')) {
+                            container.lastChild.querySelector('.chat-bubble').outerHTML = '<div class="chat-bubble bot">' + clar + '</div>';
+                        } else {
+                            renderChatMessage('bot', clar);
+                        }
+                        // stop processing and return early to let the user confirm
+                        return;
+                    }
+                }
+            }
+
+            const timeMatch = text.match(/(time period|time_period|time|period)\s*(?:=|:|to)?\s*([A-Za-z0-9\- ]+)|previous month|last month|this month|lastquarter|last quarter/i);
+            if (timeMatch) {
+                // prefer explicit capture group if present
+                const val = (timeMatch[2] || '').trim();
+                if (val) setFilters.timePeriod = val.replace(/\s+/g, '');
+                else if (/previous month/i.test(text) || /last month/i.test(text)) setFilters.timePeriod = 'previousMonth';
+                else if (/this month/i.test(text)) setFilters.timePeriod = 'currentMonth';
+                else if (/last quarter/i.test(text) || /lastquarter/i.test(text)) setFilters.timePeriod = 'lastQuarter';
+            }
+
+            const buMatch = text.match(/(business unit|business_unit|business)\s*(?:=|:|to)?\s*([A-Za-z0-9\- ]+)/i);
+            if (buMatch && buMatch[2]) {
+                setFilters.businessUnit = buMatch[2].trim();
+            }
+
+            // detect delta/display intent and KPI mentions
+            let deltaIntent = false;
+            const kpis = [];
+            if (/\b(delta|deltas|vs previous month|vs previous|month-over-month|month over month|compare to previous)\b/i.test(text)) {
+                deltaIntent = true;
+            }
+            // naive KPI extraction for common KPI names
+            if (/total carbon|carbon footprint|total_carbon|carbon_tco2e/i.test(text)) kpis.push('total_carbon');
+            if (/total energy|energy|total_energy|energy_kwh/i.test(text)) kpis.push('total_energy');
+            if (/pue\b/i.test(text)) kpis.push('pue');
+            // dedupe
+            const uniqKpis = Array.from(new Set(kpis));
+
+            // If user requested deltas / KPI view, prefer sending a compute_deltas action that includes filters
+            if (deltaIntent && uniqKpis.length) {
+                metrics.action = 'compute_deltas';
+                metrics.params = Object.assign({}, setFilters || {});
+                metrics.params.kpis = uniqKpis;
+                // detect comparison period
+                if (/previous month|last month|vs previous month/i.test(text)) metrics.params.comparison = 'previousMonth';
+                else if (/same month last year|year over year|yoy/i.test(text)) metrics.params.comparison = 'yearAgo';
+                else metrics.params.comparison = 'previousPeriod';
+
+                renderChatMessage('bot', 'Detected request for KPI deltas: computing ' + uniqKpis.join(', ') + ' with comparison ' + metrics.params.comparison + (metrics.params.region ? ' for region=' + metrics.params.region : ''));
+            } else if (Object.keys(setFilters).length) {
+                metrics.action = 'set_filters';
+                // server expects flat params (region, timePeriod, etc.) so send setFilters directly
+                metrics.params = setFilters;
+
+                // show an optimistic chat message indicating the detected action
+                renderChatMessage('bot', 'Detected filter action: applying ' + Object.entries(setFilters).map(([k,v]) => k + '=' + v).join(', '));
+            }
+        } catch (parseErr) {
+            console.debug('Filter parser error', parseErr);
+        }
+
         // Use getAIInsights wrapper to call /api/insights/chat
-        const reply = await getAIInsights('chat', metrics);
+        const resp = await getAIInsights('chat', metrics);
 
         // remove last loading bubble and append real reply
         const container = document.getElementById('sustainabilityChatMessages');
-        if (container && container.lastChild) {
-            // replace the last bubble's content
-            container.lastChild.querySelector('.chat-bubble').outerHTML = '<div class="chat-bubble bot">' + (reply ? reply.replace(/\n/g, '<br>') : 'No response') + '</div>';
+        const lastBubble = container && container.lastChild && container.lastChild.querySelector('.chat-bubble');
+
+        // build HTML for the response: include textual insights and/or action_result rendering
+        let html = '';
+        if (resp) {
+            if (resp.insights) {
+                html += '<div>' + resp.insights.replace(/\n/g, '<br>') + '</div>';
+            }
+            if (resp.action_result) {
+                // If action_result indicates filters to set, apply them
+                try {
+                    const ar = resp.action_result;
+                    const t = ar.type || ar.action || null;
+                    if (t === 'set_filters' || ar.filters || ar.params) {
+                        applyFiltersFromObject(ar.filters || ar.params || ar);
+                    }
+                } catch (e) {
+                    console.debug('Failed to apply filters from chat action_result', e);
+                }
+                html += actionResultToHtml(resp.action_result, 'chat');
+            }
+            if (!resp.insights && !resp.action_result) {
+                html = 'No response';
+            }
         } else {
-            renderChatMessage('bot', reply || 'No response');
+            html = 'No response';
         }
-        saveMessageToHistory({ who: 'bot', text: reply, ts: Date.now() });
+
+        if (lastBubble) {
+            lastBubble.outerHTML = '<div class="chat-bubble bot">' + html + '</div>';
+        } else {
+            renderChatMessage('bot', (resp && resp.insights) ? resp.insights : html);
+        }
+
+        // Persist a sensible plain-text summary to history if available
+        const historyText = resp && (resp.insights || (resp.action_result && JSON.stringify(resp.action_result))); 
+        saveMessageToHistory({ who: 'bot', text: historyText || 'No response', ts: Date.now() });
     } catch (err) {
         console.error('Chat error', err);
         const container = document.getElementById('sustainabilityChatMessages');

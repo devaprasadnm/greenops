@@ -81,13 +81,224 @@ def generate_insights(section):
         
         # Get insights based on section
         logger.info(f"Generating insights for section: {section}")
-        insights = get_ai_insights(section_data, section)
-        
-        if not insights:
-            logger.error("No insights generated")
-            return jsonify({"error": "Failed to generate insights"}), 500
+        # If the payload includes an action intent, handle it server-side (safe, read-only actions)
+        metrics = request.get_json().get('metrics') or {}
+        action = None
+        if isinstance(metrics, dict):
+            action = metrics.get('action') or metrics.get('intent')
 
-        return jsonify({"insights": insights})
+        action_result = None
+        # Define mapping of safe actions
+        if action:
+            logger.info(f"Received action intent: {action}")
+            try:
+                if action == 'list_filters':
+                    # Return available regions and time periods (derived from datacenter CSV)
+                    try:
+                        df = pd.read_csv('datacenter_infrastructure_data.csv')
+                        regions = sorted(df['region'].dropna().unique().tolist()) if 'region' in df.columns else []
+                    except Exception:
+                        regions = []
+                    action_result = { 'type': 'filters', 'payload': { 'timePeriods': ['lastMonth','lastQuarter','lastYear','custom'], 'regions': regions } }
+
+                elif action == 'preview_section_data':
+                    # params: { sectionName, limit }
+                    params = metrics.get('params') or {}
+                    sect = params.get('section') or section
+                    limit = int(params.get('limit') or 10)
+                    file_map = {
+                        'summary': 'summary_kpis_data.csv',
+                        'datacenter': 'datacenter_infrastructure_data.csv',
+                        'cloud': 'cloud_finops_data.csv',
+                        'workplace': 'digital_workplace_data.csv',
+                        'applications': 'application_optimization_data.csv',
+                        'valuechain': 'scope3_value_chain_data.csv'
+                    }
+                    fn = file_map.get(sect)
+                    if fn and os.path.exists(fn):
+                        df = pd.read_csv(fn)
+                        action_result = { 'type': 'preview', 'payload': df.head(limit).to_dict(orient='records') }
+                    else:
+                        action_result = { 'type': 'preview', 'payload': [] }
+
+                elif action == 'export_csv':
+                    # Create a combined CSV (safe, read-only) and return as text content
+                    parts = []
+                    try:
+                        if os.path.exists('summary_kpis_data.csv'):
+                            df = pd.read_csv('summary_kpis_data.csv')
+                            parts.append(('SUMMARY_KPIS', df))
+                        if os.path.exists('datacenter_infrastructure_data.csv'):
+                            df = pd.read_csv('datacenter_infrastructure_data.csv')
+                            parts.append(('DATACENTERS', df))
+                        if os.path.exists('application_optimization_data.csv'):
+                            df = pd.read_csv('application_optimization_data.csv')
+                            parts.append(('APPLICATIONS', df))
+                        # build CSV string
+                        out_sections = []
+                        for title, df in parts:
+                            csv_text = df.to_csv(index=False)
+                            out_sections.append(f'"{title}"')
+                            out_sections.append(csv_text)
+                        csv_combined = '\n\n'.join(out_sections)
+                        action_result = { 'type': 'csv', 'filename': 'cio-sustainability-dashboard.csv', 'content': csv_combined }
+                    except Exception as e:
+                        logger.exception('Error building export CSV')
+                        action_result = { 'type': 'csv', 'filename': 'cio-sustainability-dashboard.csv', 'content': '' }
+
+                elif action == 'set_filters':
+                    # Read-only echo: validate incoming filter params and return computed small aggregation
+                    params = metrics.get('params') or {}
+                    # Support both flat params and nested { filters: { ... } }
+                    if not params:
+                        params = {}
+                    if 'filters' in params and isinstance(params.get('filters'), dict):
+                        flat = params.get('filters')
+                    else:
+                        flat = params
+                    region = flat.get('region')
+                    timePeriod = flat.get('timePeriod') or flat.get('time_period')
+                    # compute region aggregates if region provided
+                    agg = {}
+                    try:
+                        if region and os.path.exists('datacenter_infrastructure_data.csv'):
+                            df = pd.read_csv('datacenter_infrastructure_data.csv')
+                            df_region = df[df['region'].fillna('').str.lower() == str(region).lower()]
+                            total_carbon = float(df_region['carbon_tco2e'].fillna(0).sum()) if 'carbon_tco2e' in df_region.columns else 0
+                            total_energy_mwh = float(df_region['energy_kwh'].fillna(0).sum())/1000 if 'energy_kwh' in df_region.columns else 0
+                            avg_pue = float(df_region['pue'].dropna().astype(float).mean()) if 'pue' in df_region.columns and not df_region['pue'].dropna().empty else None
+                            agg = { 'total_carbon_tco2e': total_carbon, 'total_energy_mwh': total_energy_mwh, 'avg_pue': avg_pue }
+                    except Exception:
+                        agg = {}
+                    action_result = { 'type': 'filters_applied', 'payload': { 'region': region, 'timePeriod': timePeriod, 'aggregation': agg } }
+
+                elif action == 'compute_deltas':
+                    # Compute month-over-month deltas for requested KPIs within optional region
+                    params = metrics.get('params') or {}
+                    # support nested filters too
+                    if 'filters' in params and isinstance(params.get('filters'), dict):
+                        flat = params.get('filters')
+                    else:
+                        flat = params
+                    region = flat.get('region')
+                    kpis = flat.get('kpis') or flat.get('metrics') or []
+                    comparison = flat.get('comparison') or 'previousMonth'
+                    deltas = {}
+                    try:
+                        # Prefer datacenter granularity if available and contains a month column
+                        fn = 'datacenter_infrastructure_data.csv'
+                        if os.path.exists(fn):
+                            df = pd.read_csv(fn)
+                            if 'month' in df.columns:
+                                df['month'] = df['month'].astype(str)
+                                months = sorted(df['month'].dropna().unique())
+                                if len(months) >= 2:
+                                    current = months[-1]
+                                    previous = months[-2]
+                                    base = df.copy()
+                                    if region:
+                                        base = base[base['region'].fillna('').str.lower() == str(region).lower()]
+                                    for k in kpis:
+                                        if 'carbon' in k:
+                                            col = 'carbon_tco2e' if 'carbon_tco2e' in base.columns else None
+                                        elif 'energy' in k:
+                                            col = 'energy_kwh' if 'energy_kwh' in base.columns else None
+                                        elif 'pue' in k:
+                                            col = 'pue' if 'pue' in base.columns else None
+                                        else:
+                                            col = None
+                                        if col:
+                                            cur_val = float(base[base['month'] == current][col].fillna(0).sum())
+                                            prev_val = float(base[base['month'] == previous][col].fillna(0).sum())
+                                            abs_delta = cur_val - prev_val
+                                            pct = (abs_delta / prev_val * 100) if prev_val else None
+                                            deltas[k] = { 'current': cur_val, 'previous': prev_val, 'delta': abs_delta, 'delta_pct': pct, 'current_period': current, 'previous_period': previous }
+                                        else:
+                                            deltas[k] = { 'error': 'KPI column not found for ' + k }
+                                else:
+                                    # not enough months
+                                    for k in kpis:
+                                        deltas[k] = { 'error': 'Not enough time periods in data' }
+                            else:
+                                # fall back to summary_kpis_data.csv for global totals
+                                sfn = 'summary_kpis_data.csv'
+                                if os.path.exists(sfn):
+                                    sdf = pd.read_csv(sfn)
+                                    if 'month' in sdf.columns:
+                                        months = sorted(sdf['month'].dropna().unique())
+                                        if len(months) >= 2:
+                                            current = months[-1]
+                                            previous = months[-2]
+                                            for k in kpis:
+                                                if 'carbon' in k:
+                                                    col = 'total_carbon_footprint_tco2e' if 'total_carbon_footprint_tco2e' in sdf.columns else None
+                                                else:
+                                                    col = None
+                                                if col:
+                                                    cur_val = float(sdf[sdf['month'] == current][col].fillna(0).sum())
+                                                    prev_val = float(sdf[sdf['month'] == previous][col].fillna(0).sum())
+                                                    abs_delta = cur_val - prev_val
+                                                    pct = (abs_delta / prev_val * 100) if prev_val else None
+                                                    deltas[k] = { 'current': cur_val, 'previous': prev_val, 'delta': abs_delta, 'delta_pct': pct, 'current_period': current, 'previous_period': previous }
+                                                else:
+                                                    deltas[k] = { 'error': 'KPI not available in summary data for ' + k }
+                                        else:
+                                            for k in kpis:
+                                                deltas[k] = { 'error': 'Not enough time periods in summary data' }
+                                else:
+                                    for k in kpis:
+                                        deltas[k] = { 'error': 'No suitable data files found to compute deltas' }
+                        else:
+                            for k in kpis:
+                                deltas[k] = { 'error': 'No data file available' }
+                    except Exception as e:
+                        logger.exception('Error computing deltas')
+                        for k in kpis:
+                            deltas[k] = { 'error': str(e) }
+
+                    # also include the filters that were used so frontend can apply them if desired
+                    action_result = { 'type': 'deltas', 'payload': deltas, 'filters': { 'region': region, 'timePeriod': comparison } }
+
+                elif action == 'summarize_section':
+                    params = metrics.get('params') or {}
+                    sect = params.get('section') or section
+                    if sect == 'valuechain' and os.path.exists('scope3_value_chain_data.csv'):
+                        df = pd.read_csv('scope3_value_chain_data.csv')
+                        total_emissions = float(df['supplier_emissions_tco2e'].fillna(0).sum()) if 'supplier_emissions_tco2e' in df.columns else 0
+                        unique_suppliers = int(df['supplier_name'].nunique()) if 'supplier_name' in df.columns else 0
+                        action_result = { 'type': 'summary', 'payload': { 'total_emissions_tco2e': total_emissions, 'unique_suppliers': unique_suppliers } }
+                    else:
+                        action_result = { 'type': 'summary', 'payload': {} }
+
+                else:
+                    action_result = { 'type': 'unknown', 'payload': { 'message': 'Action not supported' } }
+            except Exception as e:
+                logger.exception('Error executing action')
+                action_result = { 'type': 'error', 'payload': { 'message': str(e) } }
+
+        # After action handling, still call Gemini for textual insights if desired by client
+        insights = None
+        try:
+            # If caller asked explicitly not to call external LLM, they can pass metrics.skipLLM = true
+            skip_llm = False
+            if isinstance(request.get_json().get('metrics'), dict):
+                skip_llm = request.get_json().get('metrics', {}).get('skipLLM', False)
+            if not skip_llm:
+                insights = get_ai_insights(section_data, section)
+        except Exception as e:
+            logger.exception('Error generating LLM insights')
+
+        response_payload = {}
+        if insights:
+            response_payload['insights'] = insights
+        if action_result is not None:
+            response_payload['action_result'] = action_result
+
+        if not response_payload:
+            logger.error("No insights or action result generated")
+            return jsonify({"error": "Failed to generate insights or action result"}), 500
+
+        return jsonify(response_payload)
 
     except Exception as e:
         logger.exception("Error generating insights")
@@ -364,92 +575,6 @@ def get_device_data():
     except Exception as e:
         logger.error(f"Error fetching Device data: {e}")
         return jsonify({'error': 'Failed to fetch Device data'}), 500
-
-
-# ------------------ Agent endpoints (safe, sandboxed) ------------------
-@app.route('/api/agent/list', methods=['GET'])
-def list_agent_actions():
-    try:
-        actions = [
-            {"id": "export_csv", "title": "Export Combined CSV", "description": "Export combined dashboard datasets as CSV."},
-            {"id": "create_draft_ticket", "title": "Create Draft Ticket", "description": "Create a draft remediation ticket (local draft, no external side-effects)."}
-        ]
-        return jsonify({"actions": actions})
-    except Exception as e:
-        logger.exception('Error listing agent actions')
-        return jsonify({'error': str(e)}), 500
-
-
-@app.route('/api/agent/execute', methods=['POST'])
-def execute_agent_action():
-    try:
-        if not request.is_json:
-            return jsonify({'error': 'Request must be JSON'}), 400
-        payload = request.get_json()
-        action = payload.get('action')
-        params = payload.get('params') or {}
-
-        logger.info(f'Agent execute action: {action} params: {params}')
-
-        if action == 'export_csv':
-            try:
-                summary = pd.read_csv('summary_kpis_data.csv')
-                datacenters = pd.read_csv('datacenter_infrastructure_data.csv')
-                cloud = pd.read_csv('cloud_finops_data.csv')
-                workplace = pd.read_csv('digital_workplace_data.csv')
-                applications = pd.read_csv('application_optimization_data.csv')
-
-                parts = []
-                parts.append('\n"SUMMARY_KPIS"\n' + summary.to_csv(index=False))
-                parts.append('\n"DATACENTERS"\n' + datacenters.to_csv(index=False))
-                parts.append('\n"CLOUD_FINOPS"\n' + cloud.to_csv(index=False))
-                parts.append('\n"DIGITAL_WORKPLACE"\n' + workplace.to_csv(index=False))
-                parts.append('\n"APPLICATIONS"\n' + applications.to_csv(index=False))
-
-                csv_text = '\n'.join(parts)
-                return jsonify({'result': 'ok', 'csv': csv_text})
-            except Exception as e:
-                logger.exception('Error exporting CSV')
-                return jsonify({'error': str(e)}), 500
-
-        elif action == 'create_draft_ticket':
-            try:
-                title = params.get('title') or params.get('subject') or 'Draft remediation ticket'
-                body = params.get('body') or params.get('description') or ''
-                section = params.get('section') or 'general'
-
-                ticket = {
-                    'id': int(pd.Timestamp.now().timestamp()),
-                    'title': title,
-                    'body': body,
-                    'section': section,
-                    'status': 'draft'
-                }
-                tickets_file = 'agent_tickets.json'
-                try:
-                    if os.path.exists(tickets_file):
-                        with open(tickets_file, 'r', encoding='utf-8') as f:
-                            existing = json.load(f)
-                    else:
-                        existing = []
-                except Exception:
-                    existing = []
-
-                existing.append(ticket)
-                with open(tickets_file, 'w', encoding='utf-8') as f:
-                    json.dump(existing, f, indent=2)
-
-                return jsonify({'result': 'ok', 'ticket': ticket})
-            except Exception as e:
-                logger.exception('Error creating draft ticket')
-                return jsonify({'error': str(e)}), 500
-
-        else:
-            return jsonify({'error': f'Unknown action {action}'}), 400
-
-    except Exception as e:
-        logger.exception('Unhandled error executing agent action')
-        return jsonify({'error': str(e)}), 500
 
 if __name__ == "__main__":
     app.run(debug=True)
